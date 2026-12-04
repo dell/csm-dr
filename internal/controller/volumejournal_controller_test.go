@@ -1,5 +1,5 @@
 /*
-Copyright © 2025 Dell Inc. or its subsidiaries. All Rights Reserved.
+Copyright © 2025-2026 Dell Inc. or its subsidiaries. All Rights Reserved.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -24,6 +24,7 @@ import (
 	"github.com/container-storage-interface/spec/lib/go/csi"
 	"github.com/stretchr/testify/mock"
 	"go.uber.org/mock/gomock"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/proto"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
@@ -1062,4 +1063,28 @@ func (f *TestControllerServer) ControllerExpandVolume(context.Context, *csi.Cont
 
 func (f *TestControllerServer) ControllerGetVolume(context.Context, *csi.ControllerGetVolumeRequest) (*csi.ControllerGetVolumeResponse, error) {
 	return &csi.ControllerGetVolumeResponse{}, nil
+}
+
+func TestDeferredContext(t *testing.T) {
+	base := metadata.NewIncomingContext(context.Background(), metadata.Pairs("existing", "value"))
+	ctx := deferredContext(base)
+
+	if v, ok := ctx.Value(DeferredKey).(bool); !ok || !v {
+		t.Error("expected DeferredKey to be set")
+	}
+	md, _ := metadata.FromIncomingContext(ctx)
+	if got := md.Get(DeferredMetadataKey); len(got) != 1 || got[0] != "true" {
+		t.Errorf("expected %s metadata, got %v", DeferredMetadataKey, got)
+	}
+	if got := md.Get("existing"); len(got) != 1 || got[0] != "value" {
+		t.Errorf("existing metadata must be preserved, got %v", got)
+	}
+	if baseMD, _ := metadata.FromIncomingContext(base); len(baseMD.Get(DeferredMetadataKey)) != 0 {
+		t.Error("original context metadata must not be mutated")
+	}
+
+	plain := deferredContext(context.Background())
+	if md, ok := metadata.FromIncomingContext(plain); !ok || len(md.Get(DeferredMetadataKey)) != 1 {
+		t.Error("expected metadata on a context without prior metadata")
+	}
 }

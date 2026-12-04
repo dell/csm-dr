@@ -1,5 +1,5 @@
 /*
-Copyright © 2025 Dell Inc. or its subsidiaries. All Rights Reserved.
+Copyright © 2025-2026 Dell Inc. or its subsidiaries. All Rights Reserved.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -32,6 +32,7 @@ import (
 	"github.com/dell/csm-dr/pkg/storage"
 	"github.com/dell/csmlog"
 	"github.com/container-storage-interface/spec/lib/go/csi"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/proto"
 	k8sErrors "k8s.io/apimachinery/pkg/api/errors"
 )
@@ -48,7 +49,24 @@ const (
 	DeferredKey                  contextKey = "isDeferredOperation"
 	volumeJournalDriverTypeLabel            = "dr.storage.dell.com/driver-type"
 	powerMaxDriverType                      = "powermax"
+
+	// DeferredMetadataKey is the gRPC incoming-metadata key set on replayed CSI requests so that
+	// drivers can tell a journal replay from a live request.
+	DeferredMetadataKey = "csm-dr-deferred"
 )
+
+// deferredContext marks ctx as a deferred (journal replay) operation, both through DeferredKey and
+// through gRPC incoming metadata which drivers living in other modules can read.
+func deferredContext(ctx context.Context) context.Context {
+	md, ok := metadata.FromIncomingContext(ctx)
+	if ok {
+		md = md.Copy()
+	} else {
+		md = metadata.MD{}
+	}
+	md.Set(DeferredMetadataKey, "true")
+	return metadata.NewIncomingContext(context.WithValue(ctx, DeferredKey, true), md)
+}
 
 // shouldReconcileVolumeJournal keeps CSM-DR from handling journals owned by
 // the PowerMax Metro controller. Resources without an ownership label remain
@@ -195,12 +213,12 @@ var csiFunctionsMap = map[string]CSIMethodFunc{
 		request := &csi.NodeStageVolumeRequest{}
 		err := proto.Unmarshal(volumeJournal.Request, request)
 		if err != nil {
-			return err, nil
+			return nil, err
 		}
 
 		csmlog.Infof("[CSM-DR] NodeStageVolume Replay request=%v", request)
 
-		modifiedContext := context.WithValue(ctx, DeferredKey, true)
+		modifiedContext := deferredContext(ctx)
 
 		return r.CSINodeServer.NodeStageVolume(modifiedContext, request)
 	},
@@ -209,12 +227,12 @@ var csiFunctionsMap = map[string]CSIMethodFunc{
 		request := &csi.NodePublishVolumeRequest{}
 		err := proto.Unmarshal(volumeJournal.Request, request)
 		if err != nil {
-			return err, nil
+			return nil, err
 		}
 
 		csmlog.Infof("[CSM-DR] NodePublishVolume Replay request=%v", request)
 
-		modifiedContext := context.WithValue(ctx, DeferredKey, true)
+		modifiedContext := deferredContext(ctx)
 		return r.CSINodeServer.NodePublishVolume(modifiedContext, request)
 	},
 
@@ -222,12 +240,12 @@ var csiFunctionsMap = map[string]CSIMethodFunc{
 		request := &csi.NodeUnpublishVolumeRequest{}
 		err := proto.Unmarshal(volumeJournal.Request, request)
 		if err != nil {
-			return err, nil
+			return nil, err
 		}
 
 		csmlog.Infof("[CSM-DR] NodeUnpublishVolume Replay request=%v", request)
 
-		modifiedContext := context.WithValue(ctx, DeferredKey, true)
+		modifiedContext := deferredContext(ctx)
 		return r.CSINodeServer.NodeUnpublishVolume(modifiedContext, request)
 	},
 
@@ -235,12 +253,12 @@ var csiFunctionsMap = map[string]CSIMethodFunc{
 		request := &csi.NodeUnstageVolumeRequest{}
 		err := proto.Unmarshal(volumeJournal.Request, request)
 		if err != nil {
-			return err, nil
+			return nil, err
 		}
 
 		csmlog.Infof("[CSM-DR] NodeUnstageVolume Replay request=%v", request)
 
-		modifiedContext := context.WithValue(ctx, DeferredKey, true)
+		modifiedContext := deferredContext(ctx)
 		return r.CSINodeServer.NodeUnstageVolume(modifiedContext, request)
 	},
 
@@ -248,12 +266,12 @@ var csiFunctionsMap = map[string]CSIMethodFunc{
 		request := &csi.ControllerPublishVolumeRequest{}
 		err := proto.Unmarshal(volumeJournal.Request, request)
 		if err != nil {
-			return err, nil
+			return nil, err
 		}
 
 		csmlog.Infof("[CSM-DR] ControllerPublishVolume Replay request=%v", request)
 
-		modifiedContext := context.WithValue(ctx, DeferredKey, true)
+		modifiedContext := deferredContext(ctx)
 		return r.CSIControllerServer.ControllerPublishVolume(modifiedContext, request)
 	},
 
@@ -261,12 +279,12 @@ var csiFunctionsMap = map[string]CSIMethodFunc{
 		request := &csi.ControllerUnpublishVolumeRequest{}
 		err := proto.Unmarshal(volumeJournal.Request, request)
 		if err != nil {
-			return err, nil
+			return nil, err
 		}
 
 		csmlog.Infof("[CSM-DR] ControllerUnpublishVolume Replay request=%v", request)
 
-		modifiedContext := context.WithValue(ctx, DeferredKey, true)
+		modifiedContext := deferredContext(ctx)
 		return r.CSIControllerServer.ControllerUnpublishVolume(modifiedContext, request)
 	},
 }

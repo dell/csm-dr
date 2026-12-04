@@ -1,3 +1,11 @@
+:lock: **Important Notice**
+
+Starting with **Container Storage Module (CSM) 1.19**, the official GitHub repository is the [container-storage-modules](https://github.com/dell/container-storage-modules). The existing standalone GitHub repositories will be deprecated beginning with **CSM 1.21**.
+
+| Current repo location | Monorepo location |
+|----------------------|-------------------|
+| [csm-dr](https://github.com/dell/csm-dr) | `src/csm-dr` |
+
 <!--
  Copyright © 2026 Dell Inc. or its subsidiaries. All Rights Reserved.
 
@@ -17,7 +25,6 @@
 [![GitHub Contributors](https://dell-shield-io.cec.delllabs.net/github/contributors/CSM/csm-dr.svg)](https://github.com/dell/csm-dr/graphs/contributors)
 [![Go version](https://dell-shield-io.cec.delllabs.net/github/go-mod/go-version/CSM/csm-dr)](go.mod)
 [![GitHub Release](https://dell-shield-io.cec.delllabs.net/github/v/release/CSM/csm-dr)](https://github.com/dell/csm-dr/releases/latest)
-[![GitHub branch check runs](https://dell-shield-io.cec.delllabs.net/github/check-runs/CSM/csm-dr/main)](https://github.com/dell/csm-dr/actions/workflows/common-workflows.yaml?query=branch%3Amain)
 
 Dell CSM for Disaster Recovery is part of the [CSM (Container Storage Modules)](https://github.com/dell/csm) open-source suite of Kubernetes storage enablers for Dell products.
 

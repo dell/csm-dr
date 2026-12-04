@@ -59,9 +59,9 @@ fmt: ## Run go fmt against code.
 vet: ## Run go vet against code.
 	go vet ./...
 
-.PHONY: test
-test: manifests generate fmt vet
-	go test ./... -coverprofile cover.out
+.PHONY: unit-test
+unit-test:
+	@bash -c 'eval "$$(cd ../.. && tools/get-project-ci-params.sh csm-dr)"; GITHUB_OUTPUT=/dev/null ../../.github/actions/go-code-tester/entrypoint.sh "$$CODE_COVERAGE_TARGET" "." "$$SKIP_LIST" "true" "$$SKIP_TEST" "$$RUN_TEST" "$$EXCLUDE_DIRECTORIES"'
 
 .PHONY: lint
 lint: golangci-lint ## Run golangci-lint linter
